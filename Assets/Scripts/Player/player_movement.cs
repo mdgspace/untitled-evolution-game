@@ -61,7 +61,7 @@ public class player_movement : MonoBehaviour
         else if (controller.isGrounded)
         {
             vertical_velocity = -1f;
-            print("hbgehb");
+
             
         }
         else if (!controller.isGrounded)
