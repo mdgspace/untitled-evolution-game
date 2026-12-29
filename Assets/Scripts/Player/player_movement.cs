@@ -65,13 +65,32 @@ public class player_movement : MonoBehaviour
             
         }
         else if (!controller.isGrounded)
-        {
-            vertical_velocity += down_gravity*Time.deltaTime;
-            print("AAAA IM FALLING DOWN");
+        {   
+            if (vertical_velocity > 0)
+            {   
+                vertical_velocity += up_gravity*Time.deltaTime;
+            }
+            else{
+                vertical_velocity += down_gravity*Time.deltaTime;
+            }
+
+            
         }
 
         Vector3 velocity = direction* speed + Vector3.up* vertical_velocity;
-        controller.Move(velocity * Time.deltaTime);
+        
+        
+        CollisionFlags flags = controller.Move(velocity * Time.deltaTime);
+
+        if ((flags & CollisionFlags.Above) != 0)
+        {
+           
+            if (velocity.y > 0)
+            {
+                velocity.y = 0f;
+            }
+
+        }
 
     }
 }
