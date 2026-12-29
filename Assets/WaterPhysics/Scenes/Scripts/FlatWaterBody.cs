@@ -25,6 +25,18 @@ public class FlatWaterBody : WaterBody
         return WorldBounds.Contains(worldPoint);
     }
 
+    public override void ClipPartialTriangle(TriangleClipper polygon)
+    {
+        Bounds pool = WorldBounds;
+        // Each plane points inwards: positive signed distance means inside.
+        polygon.ClipPlane(new Plane(Vector3.down, pool.max));
+        polygon.ClipPlane(new Plane(Vector3.up, pool.min));
+        polygon.ClipPlane(new Plane(Vector3.right, pool.min));
+        polygon.ClipPlane(new Plane(Vector3.left, pool.max));
+        polygon.ClipPlane(new Plane(Vector3.forward, pool.min));
+        polygon.ClipPlane(new Plane(Vector3.back, pool.max));
+    }
+
     public override bool TryClassifyBoundary(Vector3 a, Vector3 b, Vector3 c, out Submersion state)
     {
         Bounds pool = WorldBounds;

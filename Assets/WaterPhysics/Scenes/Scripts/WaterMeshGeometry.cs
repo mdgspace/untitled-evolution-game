@@ -1,4 +1,7 @@
 using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 [RequireComponent(typeof(MeshFilter))]
 public class WaterMeshGeometry : MonoBehaviour
@@ -56,6 +59,8 @@ public class WaterMeshGeometry : MonoBehaviour
 
 #if UNITY_EDITOR
     [SerializeField] private WaterBody previewWater;
+    [SerializeField] private bool showClippedTriangles = true;
+    private readonly TriangleClipper clipper = new TriangleClipper();
     private Mesh previewMesh;
 
     private void OnDrawGizmosSelected()
@@ -74,6 +79,8 @@ public class WaterMeshGeometry : MonoBehaviour
 
         bool showWater = previewWater != null && previewWater.isActiveAndEnabled;
         int dry = 0, partial = 0, submerged = 0;
+        int pieceCount = 0;
+        float wetArea = 0f;
         float orientation = transform.localToWorldMatrix.determinant < 0f ? -1f : 1f;
         for (int i = 0; i < TriangleCount; i++)
         {
@@ -84,7 +91,10 @@ public class WaterMeshGeometry : MonoBehaviour
             Gizmos.color = Color.cyan;
             if (showWater)
             {
-                switch (WaterTriangle.Classify(previewWater, a, b, c))
+                Submersion state = showClippedTriangles
+                    ? clipper.Clip(previewWater, a, b, c)
+                    : WaterTriangle.Classify(previewWater, a, b, c);
+                switch (state)
                 {
                     case Submersion.Dry:
                         dry++;
@@ -98,6 +108,23 @@ public class WaterMeshGeometry : MonoBehaviour
                         submerged++;
                         Gizmos.color = new Color(0.1f, 0.65f, 1f);
                         break;
+                }
+
+                if (showClippedTriangles)
+                {
+                    // Faint source outline, bright wet pieces with their own centroids.
+                    Gizmos.color = new Color(1f, 1f, 1f, 0.3f);
+                    Gizmos.DrawLine(a, b);
+                    Gizmos.DrawLine(b, c);
+                    Gizmos.DrawLine(c, a);
+                    for (int j = 0; j < clipper.Pieces.Count; j++)
+                    {
+                        SubmergedTriangle piece = clipper.Pieces[j];
+                        wetArea += piece.Area;
+                        pieceCount++;
+                        DrawWetPiece(piece, normal);
+                    }
+                    continue;
                 }
 
                 // Inset the outlines so neighbours never paint over a shared edge.
@@ -119,8 +146,30 @@ public class WaterMeshGeometry : MonoBehaviour
         if (showWater && TryGetComponent(out Renderer meshRenderer))
         {
             Bounds bounds = meshRenderer.bounds;
-            Vector3 label = bounds.center + Vector3.up * (bounds.extents.y + 0.08f);
-            UnityEditor.Handles.Label(label, $"Dry {dry}   Partial {partial}   Full {submerged}");
+            string counts = $"Dry {dry}   Partial {partial}   Full {submerged}";
+            if (showClippedTriangles)
+                counts += $"\nWet pieces {pieceCount}   Area {wetArea:F3} m²";
+            Vector3 top = bounds.center + Vector3.up * bounds.extents.y;
+            Vector3 offset = Camera.current.transform.up * (HandleUtility.GetHandleSize(top) * 0.75f);
+            Handles.Label(top + offset, counts, EditorStyles.helpBox);
+        }
+    }
+
+    private static void DrawWetPiece(SubmergedTriangle piece, Vector3 normal)
+    {
+        // Draw through the pool material, with the far side of the cube dimmed.
+        Vector3 center = piece.Centroid;
+        bool front = Vector3.Dot(normal, Camera.current.transform.position - center) > 0f;
+        float alpha = front ? 1f : 0.25f;
+        using (new Handles.DrawingScope(new Color(0f, 1f, 1f, alpha)))
+        {
+            Handles.DrawLine(piece.A, piece.B, 2f);
+            Handles.DrawLine(piece.B, piece.C, 2f);
+            Handles.DrawLine(piece.C, piece.A, 2f);
+            Handles.color = new Color(1f, 0f, 1f, alpha);
+            Handles.DrawLine(center, center + normal * 0.2f, 2f);
+            Handles.color = new Color(1f, 1f, 0f, alpha);
+            Handles.SphereHandleCap(0, center, Quaternion.identity, 0.04f, EventType.Repaint);
         }
     }
 #endif

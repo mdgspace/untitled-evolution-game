@@ -695,6 +695,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WaterMeshGeometry
   previewWater: {fileID: 1374496247}
+  showClippedTriangles: 1
 --- !u!1 &1584984813
 GameObject:
   m_ObjectHideFlags: 0
