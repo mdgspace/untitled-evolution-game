@@ -124,10 +124,10 @@ public class WaterMeshGeometry : MonoBehaviour
                         SubmergedTriangle piece = clipper.Pieces[j];
                         wetArea += piece.Area;
                         pieceCount++;
-                        Vector3 force = HydrostaticPressure.CalculateForce(
-                            previewWater, piece, normal, specificWeight, out Vector3 pressureCenter);
-                        netForce += force;
-                        DrawWetPiece(piece, normal, pressureCenter, force);
+                        TrianglePressureForce result = HydrostaticPressure.CalculateForce(
+                            previewWater, piece, normal, specificWeight);
+                        netForce += result.Force;
+                        DrawWetPiece(result, normal);
                     }
                     continue;
                 }
@@ -162,9 +162,11 @@ public class WaterMeshGeometry : MonoBehaviour
         }
     }
 
-    private static void DrawWetPiece(SubmergedTriangle piece, Vector3 normal,
-                                     Vector3 pressureCenter, Vector3 force)
+    private static void DrawWetPiece(in TrianglePressureForce result, Vector3 normal)
     {
+        SubmergedTriangle piece = result.Piece;
+        Vector3 pressureCenter = result.CenterOfPressure;
+        Vector3 force = result.Force;
         // Draw through the pool material, with the far side of the cube dimmed.
         Vector3 center = piece.Centroid;
         bool front = Vector3.Dot(normal, Camera.current.transform.position - center) > 0f;

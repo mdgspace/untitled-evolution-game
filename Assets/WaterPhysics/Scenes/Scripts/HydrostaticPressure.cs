@@ -2,6 +2,13 @@ using UnityEngine;
 
 public static class HydrostaticPressure
 {
+    public static TrianglePressureForce CalculateForce(
+        WaterBody water, SubmergedTriangle piece, Vector3 outwardNormal, float specificWeight)
+    {
+        Vector3 force = CalculateForce(water, piece, outwardNormal, specificWeight, out Vector3 center);
+        return new TrianglePressureForce(piece, force, center);
+    }
+
     // Supply the original triangle's outward unit normal in world space.
     public static Vector3 CalculateForce(
         WaterBody water, SubmergedTriangle piece, Vector3 outwardNormal,
