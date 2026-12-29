@@ -81,6 +81,8 @@ public class WaterMeshGeometry : MonoBehaviour
         int dry = 0, partial = 0, submerged = 0;
         int pieceCount = 0;
         float wetArea = 0f;
+        float specificWeight = showWater ? previewWater.SpecificWeight : 0f;
+        Vector3 netForce = Vector3.zero;
         float orientation = transform.localToWorldMatrix.determinant < 0f ? -1f : 1f;
         for (int i = 0; i < TriangleCount; i++)
         {
@@ -122,7 +124,10 @@ public class WaterMeshGeometry : MonoBehaviour
                         SubmergedTriangle piece = clipper.Pieces[j];
                         wetArea += piece.Area;
                         pieceCount++;
-                        DrawWetPiece(piece, normal);
+                        Vector3 force = HydrostaticPressure.CalculateForce(
+                            previewWater, piece, normal, specificWeight, out Vector3 pressureCenter);
+                        netForce += force;
+                        DrawWetPiece(piece, normal, pressureCenter, force);
                     }
                     continue;
                 }
@@ -149,14 +154,16 @@ public class WaterMeshGeometry : MonoBehaviour
             string counts = $"Dry {dry}   Partial {partial}   Full {submerged}";
             if (showClippedTriangles)
                 counts += $"\nWet pieces {pieceCount}   Area {wetArea:F3} m²" +
-                          "\nYellow dot = centroid   Red ring = center of pressure";
+                          "\nYellow dot = centroid   Red ring = center of pressure" +
+                          $"\nGreen arrows = pressure forces   Net {netForce:F1} N";
             Vector3 top = bounds.center + Vector3.up * bounds.extents.y;
             Vector3 offset = Camera.current.transform.up * (HandleUtility.GetHandleSize(top) * 0.75f);
             Handles.Label(top + offset, counts, EditorStyles.helpBox);
         }
     }
 
-    private void DrawWetPiece(SubmergedTriangle piece, Vector3 normal)
+    private static void DrawWetPiece(SubmergedTriangle piece, Vector3 normal,
+                                     Vector3 pressureCenter, Vector3 force)
     {
         // Draw through the pool material, with the far side of the cube dimmed.
         Vector3 center = piece.Centroid;
@@ -172,8 +179,13 @@ public class WaterMeshGeometry : MonoBehaviour
             Handles.color = new Color(1f, 1f, 0f, alpha);
             Handles.SphereHandleCap(0, center, Quaternion.identity, 0.04f, EventType.Repaint);
 
-            if (HydrostaticPressure.TryGetCenterOfPressure(previewWater, piece, out Vector3 pressureCenter))
+            if (force.sqrMagnitude > 0f)
             {
+                // Cap only the display length so deep-water arrows fit the test cube.
+                float length = Mathf.Min(force.magnitude * 0.00015f, 0.65f);
+                Handles.color = new Color(0.15f, 1f, 0.2f, alpha);
+                Handles.ArrowHandleCap(0, pressureCenter, Quaternion.FromToRotation(Vector3.forward, -normal),
+                                       length, EventType.Repaint);
                 Handles.color = new Color(1f, 0.15f, 0.1f, alpha);
                 Handles.DrawWireDisc(pressureCenter, Camera.current.transform.forward, 0.026f, 3f);
             }
