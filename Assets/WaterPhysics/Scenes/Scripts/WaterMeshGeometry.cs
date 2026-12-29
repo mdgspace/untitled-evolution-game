@@ -148,14 +148,15 @@ public class WaterMeshGeometry : MonoBehaviour
             Bounds bounds = meshRenderer.bounds;
             string counts = $"Dry {dry}   Partial {partial}   Full {submerged}";
             if (showClippedTriangles)
-                counts += $"\nWet pieces {pieceCount}   Area {wetArea:F3} m²";
+                counts += $"\nWet pieces {pieceCount}   Area {wetArea:F3} m²" +
+                          "\nYellow dot = centroid   Red ring = center of pressure";
             Vector3 top = bounds.center + Vector3.up * bounds.extents.y;
             Vector3 offset = Camera.current.transform.up * (HandleUtility.GetHandleSize(top) * 0.75f);
             Handles.Label(top + offset, counts, EditorStyles.helpBox);
         }
     }
 
-    private static void DrawWetPiece(SubmergedTriangle piece, Vector3 normal)
+    private void DrawWetPiece(SubmergedTriangle piece, Vector3 normal)
     {
         // Draw through the pool material, with the far side of the cube dimmed.
         Vector3 center = piece.Centroid;
@@ -170,6 +171,12 @@ public class WaterMeshGeometry : MonoBehaviour
             Handles.DrawLine(center, center + normal * 0.2f, 2f);
             Handles.color = new Color(1f, 1f, 0f, alpha);
             Handles.SphereHandleCap(0, center, Quaternion.identity, 0.04f, EventType.Repaint);
+
+            if (HydrostaticPressure.TryGetCenterOfPressure(previewWater, piece, out Vector3 pressureCenter))
+            {
+                Handles.color = new Color(1f, 0.15f, 0.1f, alpha);
+                Handles.DrawWireDisc(pressureCenter, Camera.current.transform.forward, 0.026f, 3f);
+            }
         }
     }
 #endif
