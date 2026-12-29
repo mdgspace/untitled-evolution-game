@@ -694,6 +694,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e7284f3809b1c7d4fb9f6d82b536d15b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WaterMeshGeometry
+  previewWater: {fileID: 1374496247}
 --- !u!1 &1584984813
 GameObject:
   m_ObjectHideFlags: 0

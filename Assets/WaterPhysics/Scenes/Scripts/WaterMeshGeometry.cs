@@ -55,6 +55,7 @@ public class WaterMeshGeometry : MonoBehaviour
     }
 
 #if UNITY_EDITOR
+    [SerializeField] private WaterBody previewWater;
     private Mesh previewMesh;
 
     private void OnDrawGizmosSelected()
@@ -71,6 +72,8 @@ public class WaterMeshGeometry : MonoBehaviour
             }
         }
 
+        bool showWater = previewWater != null && previewWater.isActiveAndEnabled;
+        int dry = 0, partial = 0, submerged = 0;
         float orientation = transform.localToWorldMatrix.determinant < 0f ? -1f : 1f;
         for (int i = 0; i < TriangleCount; i++)
         {
@@ -79,6 +82,29 @@ public class WaterMeshGeometry : MonoBehaviour
             Vector3 normal = Vector3.Cross(b - a, c - a).normalized * orientation;
 
             Gizmos.color = Color.cyan;
+            if (showWater)
+            {
+                switch (WaterTriangle.Classify(previewWater, a, b, c))
+                {
+                    case Submersion.Dry:
+                        dry++;
+                        Gizmos.color = Color.green;
+                        break;
+                    case Submersion.Partial:
+                        partial++;
+                        Gizmos.color = new Color(1f, 0.45f, 0f);
+                        break;
+                    case Submersion.Full:
+                        submerged++;
+                        Gizmos.color = new Color(0.1f, 0.65f, 1f);
+                        break;
+                }
+
+                // Inset the outlines so neighbours never paint over a shared edge.
+                a = Vector3.Lerp(a, centroid, 0.06f);
+                b = Vector3.Lerp(b, centroid, 0.06f);
+                c = Vector3.Lerp(c, centroid, 0.06f);
+            }
             Gizmos.DrawLine(a, b);
             Gizmos.DrawLine(b, c);
             Gizmos.DrawLine(c, a);
@@ -88,6 +114,13 @@ public class WaterMeshGeometry : MonoBehaviour
 
             Gizmos.color = Color.magenta;
             Gizmos.DrawRay(centroid, normal * 0.35f);
+        }
+
+        if (showWater && TryGetComponent(out Renderer meshRenderer))
+        {
+            Bounds bounds = meshRenderer.bounds;
+            Vector3 label = bounds.center + Vector3.up * (bounds.extents.y + 0.08f);
+            UnityEditor.Handles.Label(label, $"Dry {dry}   Partial {partial}   Full {submerged}");
         }
     }
 #endif
