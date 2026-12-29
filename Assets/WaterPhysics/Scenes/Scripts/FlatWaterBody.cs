@@ -46,16 +46,16 @@ public class FlatWaterBody : WaterBody
 
         // Touching a bank, bottom or surface alone has no submerged area.
         state = Submersion.Dry;
-        if (high.x <= min.x || low.x >= max.x || high.z <= min.z ||
+        if (high.x <= min.x || low.x >= max.x || high.z <= min.z ||    // completely outside 
             low.z >= max.z || high.y <= min.y || low.y >= max.y)
             return true;
 
         // Away from the banks and bottom, the shared depth test is sufficient.
-        if (low.x >= min.x && high.x <= max.x && low.z >= min.z &&
+        if (low.x >= min.x && high.x <= max.x && low.z >= min.z &&         //goes to WaterTriangle.Classificaion for further classification
             high.z <= max.z && low.y >= min.y)
             return false;
 
-        if (CrossesBox(pool, a, b, c))
+        if (CrossesBox(pool, a, b, c))    //edge case ke liye h unity ka built in uses saperate asis theorm , heavy calculation h to isko edge case le liye rakha h 
             state = Submersion.Partial;
         return true;
     }

@@ -23,7 +23,7 @@ public static class HydrostaticPressure
     }
 
     public static bool TryGetCenterOfPressure(
-        WaterBody water, SubmergedTriangle piece, out Vector3 center)
+        WaterBody water, SubmergedTriangle piece, out Vector3 center)    // center is another result of this function which is center of pressure
     {
         return TryGetPressureGeometry(water, piece, out center, out _);
     }

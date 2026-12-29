@@ -20,9 +20,9 @@ public readonly struct SubmergedTriangle
 public sealed class TriangleClipper
 {
     // A convex polygon gains at most one vertex per plane: 3 + 6 for a box.
-    private List<Vector3> input = new List<Vector3>(9);
+    private List<Vector3> input = new List<Vector3>(9); // yaha 9 isliye h kyuki pool ke 6 boundry planes ho sakte h and har plane ek vertex badha sakta h so 3 already h  + 6 = 9 
     private List<Vector3> output = new List<Vector3>(9);
-    private readonly List<SubmergedTriangle> pieces = new List<SubmergedTriangle>(7);
+    private readonly List<SubmergedTriangle> pieces = new List<SubmergedTriangle>(7);    // a convex ploygon with n vertices can be divided into n-2 polygons and here n can be 9 atmax
     public IReadOnlyList<SubmergedTriangle> Pieces => pieces;
 
     public Submersion Clip(WaterBody water, Vector3 a, Vector3 b, Vector3 c)
